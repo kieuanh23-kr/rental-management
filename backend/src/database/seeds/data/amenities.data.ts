@@ -1,0 +1,16 @@
+export const AMENITIES_DATA = [
+  { name: 'Điều hòa' },
+  { name: 'Nóng lạnh' },
+  { name: 'Wifi' },
+  { name: 'Máy giặt' },
+  { name: 'Tủ lạnh' },
+  { name: 'Giường, tủ' },
+  { name: 'Nhà vệ sinh riêng' },
+  { name: 'Khu vực nấu ăn' },
+  { name: 'Chỗ để xe' },
+  { name: 'Ban công' },
+  { name: 'Thang máy' },
+  { name: 'Camera an ninh' },
+  { name: 'Không chung chủ' },
+  { name: 'Giờ giấc tự do' },
+];
