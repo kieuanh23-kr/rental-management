@@ -27,6 +27,12 @@ import { HealthModule } from './modules/health/health.module';
 
 import { AuthModule } from './modules/auth/auth.module';
 
+import { PostModule } from './modules/post/post.module';
+
+import { CatalogModule } from './modules/catalog/catalog.module';
+
+import { ImageModule } from './modules/image/image.module';
+
 @Module({
   imports: [
     // Environment configuration
@@ -68,6 +74,9 @@ import { AuthModule } from './modules/auth/auth.module';
 
     HealthModule,
     AuthModule,
+    PostModule,
+    CatalogModule,
+    ImageModule,
   ],
 
   controllers: [AppController],
