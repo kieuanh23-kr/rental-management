@@ -1,44 +1,71 @@
-
+import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 import { AppModule } from './app.module';
-
 import { createGlobalValidationPipe } from './common/pipes';
 
-async function bootstrap() {
+async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
 
-  // Global request validation
-  app.useGlobalPipes(createGlobalValidationPipe());
-
   const configService = app.get(ConfigService);
+  const logger = new Logger('Bootstrap');
 
-  // API prefix
-  app.setGlobalPrefix('api');
+  // Application configuration
+  const port =
+    configService.getOrThrow<number>('app.port');
 
-  // CORS configuration
+  const frontendUrl =
+    configService.getOrThrow<string>('app.frontendUrl');
+
+  const apiPrefix =
+    configService.getOrThrow<string>('app.apiPrefix');
+
+  const nodeEnv =
+    configService.getOrThrow<string>('app.nodeEnv');
+
+  // Global API prefix
+  app.setGlobalPrefix(apiPrefix);
+
+  // Cross-Origin Resource Sharing
   app.enableCors({
-    origin: configService.getOrThrow<string>('FRONTEND_URL'),
-    credentials: true,
+    origin: frontendUrl,
+    methods: [
+      'GET',
+      'POST',
+      'PATCH',
+      'DELETE',
+      'OPTIONS',
+    ],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+    ],
+    credentials: false,
   });
 
   // Global validation
   app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
+    createGlobalValidationPipe(),
   );
 
-  // Application port
-  const port = Number(configService.getOrThrow<string>('PORT'));
+  // Graceful shutdown
+  app.enableShutdownHooks();
 
+  // Start HTTP server
   await app.listen(port, '127.0.0.1');
 
-  console.log(`Backend is running at http://127.0.0.1:${port}/api`);
+  logger.log(`Environment: ${nodeEnv}`);
+  logger.log(`Frontend origin: ${frontendUrl}`);
+  logger.log(
+    `Backend URL: http://localhost:${port}/${apiPrefix}`,
+  );
 }
 
-bootstrap();
+bootstrap().catch(() => {
+  const logger = new Logger('Bootstrap');
+
+  logger.error('Failed to start the Backend application.');
+
+  process.exit(1);
+});

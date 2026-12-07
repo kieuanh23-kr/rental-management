@@ -9,13 +9,21 @@ import { AppService } from './app.service';
 import {
   appConfig,
   databaseConfig,
+  authConfig,
   envValidationSchema,
 } from './config';
 
 import { ALL_ENTITIES } from './entities';
 
-import { APP_INTERCEPTOR } from '@nestjs/core';
+import {
+  APP_INTERCEPTOR,
+  APP_FILTER,
+} from '@nestjs/core';
+import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
+
+import { HealthModule } from './modules/health/health.module';
 
 @Module({
   imports: [
@@ -23,7 +31,7 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor'
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: '.env',
-      load: [appConfig, databaseConfig],
+      load: [appConfig, databaseConfig, authConfig],
       validationSchema: envValidationSchema,
       validationOptions: {
         allowUnknown: true,
@@ -55,6 +63,8 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor'
           configService.getOrThrow<boolean>('database.logging'),
       }),
     }),
+
+    HealthModule,
   ],
 
   controllers: [AppController],
@@ -63,6 +73,10 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor'
     {
       provide: APP_INTERCEPTOR,
       useClass: ResponseInterceptor,
+    },
+    {
+      provide: APP_FILTER,
+      useClass: AllExceptionsFilter,
     },
   ],
 })

@@ -16,10 +16,14 @@ import {
 } from '../common/enums';
 
 @Entity('accounts')
+@Index('uq_accounts_email_ci', {
+  synchronize: false,
+})
 @Index('uq_accounts_single_admin', ['role'], {
   unique: true,
   where: `"role" = 'ADMIN'`,
 })
+
 @Check(
   'chk_accounts_role',
   `"role" IN ('USER', 'ADMIN')`,

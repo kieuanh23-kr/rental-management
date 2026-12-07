@@ -1,4 +1,10 @@
 import * as Joi from 'joi';
+import {
+  AUTH_JWT_DEFAULT_EXPIRES_IN,
+  AUTH_JWT_MIN_EXPIRES_IN,
+  AUTH_JWT_MAX_EXPIRES_IN,
+  AUTH_JWT_SECRET_MIN_LENGTH,
+} from '../common/constants';
 
 export const envValidationSchema = Joi.object({
   NODE_ENV: Joi.string()
@@ -44,4 +50,15 @@ export const envValidationSchema = Joi.object({
 
   ADMIN_PASSWORD: Joi.string()
     .optional(),
+
+  JWT_SECRET: Joi.string()
+    .hex()
+    .min(AUTH_JWT_SECRET_MIN_LENGTH)
+    .required(),
+
+  JWT_EXPIRES_IN: Joi.number()
+    .integer()
+    .min(AUTH_JWT_MIN_EXPIRES_IN)
+    .max(AUTH_JWT_MAX_EXPIRES_IN)
+    .default(AUTH_JWT_DEFAULT_EXPIRES_IN),
 });
