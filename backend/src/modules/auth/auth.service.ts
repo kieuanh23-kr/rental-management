@@ -53,6 +53,10 @@ import {
   AuthSessionService,
 } from './services/auth-session.service';
 
+import {
+  AuthenticatedUser,
+} from '../../common/interfaces/authenticated-user.interface';
+
 @Injectable()
 export class AuthService {
   private readonly logger =
@@ -274,6 +278,24 @@ async adminLogin(
 
   // 5. Tạo phiên xác thực và phát hành JWT.
   return this.createLoginResponse(account);
+}
+
+async logout(
+  user: AuthenticatedUser,
+): Promise<void> {
+  // 1. Thu hồi phiên xác thực hiện tại.
+  const isRevoked =
+    await this.authSessionService.revokeSession(
+      user.sessionId,
+      user.accountId,
+    );
+
+  // 2. Kiểm tra kết quả thu hồi phiên.
+  if (!isRevoked) {
+    throw new UnauthorizedException(
+      'Phiên xác thực không hợp lệ hoặc đã hết hiệu lực.',
+    );
+  }
 }
 
 /**

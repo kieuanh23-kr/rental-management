@@ -48,6 +48,10 @@ import {
   AuthSessionService,
 } from './services/auth-session.service';
 
+import {
+  AuthenticatedUser,
+} from '../../common/interfaces/authenticated-user.interface';
+
 describe('AuthService', () => {
   let service: AuthService;
   let moduleRef: TestingModule;
@@ -1395,4 +1399,157 @@ mockConfigService.getOrThrow.mockImplementation(
         .not.toHaveBeenCalled();
     });
   });
+
+  describe('Logout', () => {
+    const createAuthenticatedUser = (
+      overrides: Partial<AuthenticatedUser> = {},
+    ): AuthenticatedUser => ({
+      accountId: '2',
+      sessionId: '101',
+      role: AccountRole.USER,
+      ...overrides,
+    });
+
+    it('LGT-TC-001: logs out USER successfully', async () => {
+      const user = createAuthenticatedUser();
+
+      await expect(
+        service.logout(user),
+      ).resolves.toBeUndefined();
+    });
+
+    it('LGT-TC-002: logs out ADMIN successfully', async () => {
+      const admin = createAuthenticatedUser({
+        accountId: '1',
+        sessionId: '102',
+        role: AccountRole.ADMIN,
+      });
+
+      await expect(
+        service.logout(admin),
+      ).resolves.toBeUndefined();
+
+      expect(
+        mockAuthSessionService.revokeSession,
+      ).toHaveBeenCalledWith(
+        '102',
+        '1',
+      );
+    });
+
+    it('LGT-TC-003: revokes the correct session and account', async () => {
+      const user = createAuthenticatedUser();
+
+      await service.logout(user);
+
+      expect(
+        mockAuthSessionService.revokeSession,
+      ).toHaveBeenCalledWith(
+        '101',
+        '2',
+      );
+    });
+
+    it('LGT-TC-004: revokes the current session only once', async () => {
+      const user = createAuthenticatedUser();
+
+      await service.logout(user);
+
+      expect(
+        mockAuthSessionService.revokeSession,
+      ).toHaveBeenCalledTimes(1);
+    });
+
+    it('LGT-TC-005: does not revoke all account sessions', async () => {
+      const user = createAuthenticatedUser();
+
+      await service.logout(user);
+
+      expect(
+        mockAuthSessionService.revokeAllSessions,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('LGT-TC-006: rejects unsuccessful session revocation', async () => {
+      mockAuthSessionService.revokeSession
+        .mockResolvedValue(false);
+
+      const user = createAuthenticatedUser();
+
+      await expect(
+        service.logout(user),
+      ).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+    });
+
+    it('LGT-TC-007: returns the expected invalid-session message', async () => {
+      mockAuthSessionService.revokeSession
+        .mockResolvedValue(false);
+
+      const user = createAuthenticatedUser();
+
+      await expect(
+        service.logout(user),
+      ).rejects.toThrow(
+        'Phiên xác thực không hợp lệ hoặc đã hết hiệu lực.',
+      );
+    });
+
+    it('LGT-TC-008: propagates session repository errors', async () => {
+      const error = new Error(
+        'Database connection failed',
+      );
+
+      mockAuthSessionService.revokeSession
+        .mockRejectedValue(error);
+
+      const user = createAuthenticatedUser();
+
+      await expect(
+        service.logout(user),
+      ).rejects.toBe(error);
+    });
+
+    it('LGT-TC-009: does not issue a new JWT or create a new session', async () => {
+      const user = createAuthenticatedUser();
+
+      await service.logout(user);
+
+      expect(
+        mockJwtService.signAsync,
+      ).not.toHaveBeenCalled();
+
+      expect(
+      mockAuthSessionService.createSession,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('LGT-TC-010: does not query or modify account credentials', async () => {
+    const user = createAuthenticatedUser();
+
+    await service.logout(user);
+
+    expect(
+      mockAccountRepository.createQueryBuilder,
+    ).not.toHaveBeenCalled();
+
+    expect(
+      mockAccountRepository.findOneBy,
+    ).not.toHaveBeenCalled();
+
+    expect(
+      mockAccountRepository.save,
+    ).not.toHaveBeenCalled();
+
+    expect(
+      mockPasswordService.hash,
+    ).not.toHaveBeenCalled();
+
+    expect(
+      mockPasswordService.compare,
+    ).not.toHaveBeenCalled();
+  });
+});
+
 });

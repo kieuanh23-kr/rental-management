@@ -25,6 +25,8 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor'
 
 import { HealthModule } from './modules/health/health.module';
 
+import { AuthModule } from './modules/auth/auth.module';
+
 @Module({
   imports: [
     // Environment configuration
@@ -65,6 +67,7 @@ import { HealthModule } from './modules/health/health.module';
     }),
 
     HealthModule,
+    AuthModule,
   ],
 
   controllers: [AppController],

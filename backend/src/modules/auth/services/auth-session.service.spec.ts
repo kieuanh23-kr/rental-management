@@ -386,4 +386,150 @@ describe('AuthSessionService', () => {
       );
     });
   });
+
+  describe('Defensive ID Validation', () => {
+    const invalidIds: unknown[] = [
+      undefined,
+      null,
+      '',
+      '0',
+      '-1',
+      '001',
+      '1.5',
+      'abc',
+      '9223372036854775808',
+      101,
+    ];
+
+    it.each(invalidIds)(
+      'AUTH-SES-DEF-001: rejects invalid account ID in createSession: %p',
+      async (invalidId) => {
+        const expiresAt = new Date(
+          Date.now() + 60000,
+        );
+
+        await expect(
+          service.createSession(
+            invalidId as string,
+            expiresAt,
+          ),
+        ).rejects.toBeInstanceOf(
+          BadRequestException,
+        );
+
+        expect(
+          mockRepository.create,
+        ).not.toHaveBeenCalled();
+
+        expect(
+          mockRepository.save,
+        ).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(invalidIds)(
+      'AUTH-SES-DEF-002: rejects invalid session ID in findActiveSession: %p',
+      async (invalidId) => {
+        await expect(
+          service.findActiveSession(
+            invalidId as string,
+            '2',
+          ),
+        ).rejects.toBeInstanceOf(
+          BadRequestException,
+        );
+
+        expect(
+          mockRepository.findOne,
+        ).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(invalidIds)(
+      'AUTH-SES-DEF-003: rejects invalid account ID in findActiveSession: %p',
+      async (invalidId) => {
+        await expect(
+          service.findActiveSession(
+            '101',
+            invalidId as string,
+          ),
+        ).rejects.toBeInstanceOf(
+          BadRequestException,
+        );
+
+        expect(
+          mockRepository.findOne,
+        ).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(invalidIds)(
+      'AUTH-SES-DEF-004: rejects invalid session ID in revokeSession: %p',
+      async (invalidId) => {
+        await expect(
+          service.revokeSession(
+            invalidId as string,
+            '2',
+          ),
+        ).rejects.toBeInstanceOf(
+          BadRequestException,
+        );
+
+        expect(
+          mockRepository.update,
+        ).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(invalidIds)(
+      'AUTH-SES-DEF-005: rejects invalid account ID in revokeSession: %p',
+      async (invalidId) => {
+        await expect(
+          service.revokeSession(
+            '101',
+            invalidId as string,
+          ),
+        ).rejects.toBeInstanceOf(
+          BadRequestException,
+        );
+
+        expect(
+          mockRepository.update,
+        ).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(invalidIds)(
+      'AUTH-SES-DEF-006: rejects invalid account ID in revokeAllSessions: %p',
+      async (invalidId) => {
+        await expect(
+          service.revokeAllSessions(
+            invalidId as string,
+          ),
+        ).rejects.toBeInstanceOf(
+          BadRequestException,
+        );
+
+        expect(
+          mockRepository.update,
+        ).not.toHaveBeenCalled();
+      },
+    );
+
+    it('AUTH-SES-DEF-007: accepts maximum valid PostgreSQL bigint ID', async () => {
+      mockRepository.update
+        .mockResolvedValue({
+          affected: 1,
+        });
+
+      await expect(
+        service.revokeSession(
+          '9223372036854775807',
+          '2',
+        ),
+      ).resolves.toBe(true);
+    });
+  });
+
+
 });

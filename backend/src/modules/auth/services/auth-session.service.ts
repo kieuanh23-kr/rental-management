@@ -30,6 +30,12 @@ export class AuthSessionService {
     accountId: string,
     expiresAt: Date,
   ): Promise<AuthSession> {
+
+    this.assertValidId(
+      accountId,
+      'Account ID',
+    );
+
     if (
       !(expiresAt instanceof Date) ||
       !Number.isFinite(expiresAt.getTime()) ||
@@ -60,6 +66,17 @@ export class AuthSessionService {
     sessionId: string,
     accountId: string,
   ): Promise<AuthSession | null> {
+
+    this.assertValidId(
+      sessionId,
+      'Session ID',
+    );
+
+    this.assertValidId(
+      accountId,
+      'Account ID',
+    );
+
     return this.authSessionRepository.findOne({
       where: {
         id: sessionId,
@@ -83,6 +100,16 @@ export class AuthSessionService {
     sessionId: string,
     accountId: string,
   ): Promise<boolean> {
+    this.assertValidId(
+      sessionId,
+      'Session ID',
+    );
+
+    this.assertValidId(
+      accountId,
+      'Account ID',
+    );
+
     const result =
       await this.authSessionRepository.update(
         {
@@ -105,6 +132,12 @@ export class AuthSessionService {
   async revokeAllSessions(
     accountId: string,
   ): Promise<number> {
+
+    this.assertValidId(
+      accountId,
+      'Account ID',
+    );
+
     const result =
       await this.authSessionRepository.update(
         {
@@ -118,4 +151,32 @@ export class AuthSessionService {
 
     return result.affected ?? 0;
   }
+
+  private isValidBigIntId(
+    value: unknown,
+  ): value is string {
+    if (
+      typeof value !== 'string' ||
+      !/^[1-9][0-9]{0,18}$/.test(value)
+    ) {
+      return false;
+    }
+
+    return (
+      BigInt(value) <=
+      BigInt('9223372036854775807')
+    );
+  }
+
+  private assertValidId(
+    value: unknown,
+    fieldName: string,
+  ): void {
+    if (!this.isValidBigIntId(value)) {
+      throw new BadRequestException(
+        `${fieldName} không hợp lệ.`,
+      );
+    }
+  }
+
 }
