@@ -30,3 +30,6 @@ test-results/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Uploaded post images
+backend/uploads/
