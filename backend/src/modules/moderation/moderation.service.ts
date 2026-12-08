@@ -4,6 +4,9 @@ import {
   BadRequestException,
    NotFoundException,
    ConflictException,
+   HttpException,
+  HttpStatus,
+  Logger,
 } from '@nestjs/common';
 
 import {
@@ -42,6 +45,7 @@ import {
   ApprovePostDto,
   RejectPostDto,
   RestrictPostDto,
+  BulkReviewDto,
 } from './dto';
 
 import {
@@ -1371,6 +1375,239 @@ export class ModerationService {
         currentSubmission: null,
         };
     });
+    }
+
+    async bulkReview(
+    adminId: string,
+    dto: BulkReviewDto,
+    ) {
+    // 1. Validate administrator
+    await this.validateAdmin(
+        this.dataSource.manager,
+        adminId,
+    );
+
+    // 2. Validate common request data
+    if (
+        dto.action !== 'APPROVE' &&
+        dto.action !== 'REJECT'
+    ) {
+        throw new BadRequestException(
+        'Thao tác kiểm duyệt hàng loạt không hợp lệ.',
+        );
+    }
+
+    if (
+        !Array.isArray(dto.items) ||
+        dto.items.length < 1 ||
+        dto.items.length > 100
+    ) {
+        throw new BadRequestException(
+        'Danh sách kiểm duyệt phải có từ 1 đến 100 bài đăng.',
+        );
+    }
+
+    const postIds = dto.items.map(
+        (item) => item.postId,
+    );
+
+    if (
+        new Set(postIds).size !== postIds.length
+    ) {
+        throw new BadRequestException(
+        'Danh sách bài đăng không được trùng lặp.',
+        );
+    }
+
+    // 3. Validate common note and reason
+    const note = dto.note?.trim();
+    const reason = dto.reason?.trim();
+
+    if (dto.action === 'APPROVE') {
+        if (
+        dto.reason !== undefined &&
+        dto.reason !== null
+        ) {
+        throw new BadRequestException(
+            'Không được nhập lý do từ chối khi phê duyệt hàng loạt.',
+        );
+        }
+
+        if (
+        note &&
+        Array.from(note).length > 1000
+        ) {
+        throw new BadRequestException(
+            'Ghi chú không được vượt quá 1000 ký tự.',
+        );
+        }
+    }
+
+    if (dto.action === 'REJECT') {
+        if (
+        dto.note !== undefined &&
+        dto.note !== null
+        ) {
+        throw new BadRequestException(
+            'Không được nhập ghi chú phê duyệt khi từ chối hàng loạt.',
+        );
+        }
+
+        if (
+        !reason ||
+        Array.from(reason).length > 1000
+        ) {
+        throw new BadRequestException(
+            'Lý do từ chối phải có từ 1 đến 1000 ký tự.',
+        );
+        }
+    }
+
+    // 4. Define individual review result
+    type ReviewData =
+        | Awaited<
+            ReturnType<
+            ModerationService['approvePost']
+            >
+        >
+        | Awaited<
+            ReturnType<
+            ModerationService['rejectPost']
+            >
+        >;
+
+    const results: Array<{
+        postId: string;
+        success: boolean;
+        processed: boolean;
+        statusCode: number;
+        message: string;
+        data: ReviewData | null;
+    }> = [];
+
+    let permissionLost = false;
+
+    // 5. Process each post independently
+    for (const item of dto.items) {
+        if (permissionLost) {
+        results.push({
+            postId: item.postId,
+            success: false,
+            processed: false,
+            statusCode: HttpStatus.FORBIDDEN,
+            message:
+            'Bài đăng chưa được xử lý do quyền kiểm duyệt không còn hiệu lực.',
+            data: null,
+        });
+
+        continue;
+        }
+
+        try {
+        const version = {
+            contentVersion:
+            item.contentVersion,
+            restrictionVersion:
+            item.restrictionVersion,
+            submissionId:
+            item.submissionId,
+        };
+
+        let data: ReviewData;
+
+        if (dto.action === 'APPROVE') {
+            data = await this.approvePost(
+            adminId,
+            item.postId,
+            {
+                ...version,
+                note: note || undefined,
+            },
+            );
+        } else {
+            data = await this.rejectPost(
+            adminId,
+            item.postId,
+            {
+                ...version,
+                reason: reason!,
+            },
+            );
+        }
+
+        results.push({
+            postId: item.postId,
+            success: true,
+            processed: true,
+            statusCode: HttpStatus.OK,
+            message:
+            dto.action === 'APPROVE'
+                ? 'Phê duyệt bài đăng thành công.'
+                : 'Từ chối bài đăng thành công.',
+            data,
+        });
+        } catch (error) {
+        const statusCode =
+            error instanceof HttpException
+            ? error.getStatus()
+            : HttpStatus.INTERNAL_SERVER_ERROR;
+
+        const message =
+            error instanceof HttpException &&
+            statusCode < 500
+            ? error.message
+            : 'Không thể hoàn thành kiểm duyệt bài đăng.';
+
+        if (
+            statusCode === HttpStatus.FORBIDDEN ||
+            statusCode === HttpStatus.UNAUTHORIZED
+        ) {
+            permissionLost = true;
+        }
+
+        if (statusCode >= 500) {
+            new Logger(
+            ModerationService.name,
+            ).error(
+            `Bulk moderation failed for post ${item.postId}.`,
+            error instanceof Error
+                ? error.stack
+                : undefined,
+            );
+        }
+
+        results.push({
+            postId: item.postId,
+            success: false,
+            processed: true,
+            statusCode,
+            message,
+            data: null,
+        });
+        }
+    }
+
+    // 6. Summarize results
+    const successCount = results.filter(
+        (item) => item.success,
+    ).length;
+
+    const failedCount =
+        results.length - successCount;
+
+    const notProcessedCount =
+        results.filter(
+        (item) => !item.processed,
+        ).length;
+
+    return {
+        action: dto.action,
+        total: results.length,
+        successCount,
+        failedCount,
+        notProcessedCount,
+        results,
+    };
     }
 
 }

@@ -896,21 +896,25 @@ async getMyPosts(
     const limit = query.limit ?? 10;
 
     const [histories, total] =
-        await this.dataSource
-        .getRepository(ModerationHistory)
-        .findAndCount({
-            where: {
-            postId,
-            },
+  await this.dataSource
+    .getRepository(ModerationHistory)
+    .findAndCount({
+      where: {
+        postId,
+      },
 
-            order: {
-            createdAt: 'DESC',
-            id: 'DESC',
-            },
+      relations: {
+        submission: true,
+      },
 
-            skip: (page - 1) * limit,
-            take: limit,
-        });
+      order: {
+        createdAt: 'DESC',
+        id: 'DESC',
+      },
+
+      skip: (page - 1) * limit,
+      take: limit,
+    });
 
     return {
         items: histories.map((history) =>
@@ -937,8 +941,10 @@ async getMyPosts(
         id: history.id,
         submissionId: history.submissionId,
 
-        action: history.action,
+        submissionType:
+        history.submission?.submissionType ?? null,
 
+        action: history.action,
         previousState: history.previousState,
         newState: history.newState,
 

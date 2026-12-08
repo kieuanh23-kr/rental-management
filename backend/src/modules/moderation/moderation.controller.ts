@@ -30,6 +30,7 @@ import {
   ApprovePostDto,
   RejectPostDto,
   RestrictPostDto,
+  BulkReviewDto,
 } from './dto';
 
 import { PostIdParamDto,
@@ -114,6 +115,19 @@ export class ModerationController {
         this.getAdminId(user),
         params.id,
     );
+    }
+
+    @Post('bulk-review')
+    @HttpCode(HttpStatus.OK)
+    @ResponseMessage('Hoàn thành xử lý kiểm duyệt hàng loạt.')
+    async bulkReview(
+      @CurrentUser() user: AuthenticatedUser,
+      @Body() dto: BulkReviewDto,
+    ) {
+      return this.moderationService.bulkReview(
+        this.getAdminId(user),
+        dto,
+      );
     }
 
     @Get(':id/moderation-history')

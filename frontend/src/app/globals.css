@@ -1,0 +1,123 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --brand-primary: #0693a4;
+  --brand-secondary: #67c2c3;
+  --brand-light: #9adae3;
+  --brand-pale: #b6e8e6;
+  --background: #f9f9f9;
+  --positive: #43b30f;
+  --confirm: #51b747;
+  --danger: #e43737;
+  --warning: #ffd83a;
+  --neutral: #404040;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: #000000;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+input[type='radio'],
+input[type='checkbox'] {
+  accent-color: var(--brand-primary);
+}
+
+@layer components {
+  .kk-card {
+    @apply rounded-md bg-white shadow-card;
+  }
+
+  .kk-page-title {
+    @apply text-page-title font-bold;
+  }
+
+  .kk-section-title {
+    @apply text-section-title font-bold;
+  }
+
+  .kk-label {
+    @apply mb-1.5 block text-body font-bold;
+  }
+
+  .kk-required {
+    @apply ml-1 text-danger;
+  }
+
+  .kk-input {
+    @apply w-full rounded-[5px] border border-neutral
+      bg-white px-3 py-2.5 text-body
+      outline-none transition-colors
+      placeholder:text-[#999999]
+      focus:border-brand focus:ring-1 focus:ring-brand
+      disabled:bg-gray-100;
+  }
+
+  .kk-button {
+    @apply inline-flex min-h-10 items-center
+      justify-center gap-2 rounded-[5px]
+      px-5 py-2 font-bold transition-colors
+      disabled:cursor-not-allowed
+      disabled:opacity-50;
+  }
+
+  .kk-button-primary {
+    @apply kk-button bg-brand text-white
+      hover:brightness-95;
+  }
+
+  .kk-button-confirm {
+    @apply kk-button bg-confirm text-white
+      hover:brightness-95;
+  }
+
+  .kk-button-danger {
+    @apply kk-button bg-danger text-white
+      hover:brightness-95;
+  }
+
+  .kk-button-outline {
+    @apply kk-button border border-neutral
+      bg-white text-neutral hover:bg-gray-50;
+  }
+
+  .kk-link {
+    @apply text-brand underline underline-offset-2;
+  }
+
+  .kk-user-container {
+    @apply mx-auto w-full max-w-[1152px] px-4;
+  }
+
+  .kk-filter-panel {
+    @apply rounded-[5px] bg-brand p-5
+      text-white shadow-card;
+  }
+
+  .kk-table-header {
+    @apply rounded-[5px] bg-brand-pale
+      font-bold text-brand;
+  }
+}
