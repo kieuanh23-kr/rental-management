@@ -33,6 +33,8 @@ import { CatalogModule } from './modules/catalog/catalog.module';
 
 import { ImageModule } from './modules/image/image.module';
 
+import { ModerationModule } from './modules/moderation/moderation.module';
+
 @Module({
   imports: [
     // Environment configuration
@@ -75,6 +77,7 @@ import { ImageModule } from './modules/image/image.module';
     HealthModule,
     AuthModule,
     PostModule,
+    ModerationModule,
     CatalogModule,
     ImageModule,
   ],
